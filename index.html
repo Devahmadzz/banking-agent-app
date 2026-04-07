@@ -1,0 +1,1733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Banking Agent App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --primary: #1a237e;
+            --primary-light: #3949ab;
+            --accent: #00bcd4;
+            --success: #4caf50;
+            --warning: #ff9800;
+            --danger: #f44336;
+            --bg: #f5f7fa;
+            --card: #ffffff;
+            --text: #212121;
+            --text-light: #757575;
+            --border: #e0e0e0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Animated Background */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            overflow: hidden;
+        }
+
+        .bg-animation::before {
+            content: '';
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            top: -50%;
+            left: -50%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            animation: moveGrid 20s linear infinite;
+        }
+
+        @keyframes moveGrid {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50px, 50px); }
+        }
+
+        .floating-shapes {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+        }
+
+        .shape {
+            position: absolute;
+            opacity: 0.1;
+            animation: float 15s infinite ease-in-out;
+        }
+
+        .shape:nth-child(1) {
+            width: 80px;
+            height: 80px;
+            background: white;
+            border-radius: 50%;
+            left: 10%;
+            top: 20%;
+            animation-delay: 0s;
+        }
+
+        .shape:nth-child(2) {
+            width: 120px;
+            height: 120px;
+            background: white;
+            right: 10%;
+            top: 60%;
+            animation-delay: 5s;
+            border-radius: 30% 70% 70% 30% / 30% 30% 70% 70%;
+        }
+
+        .shape:nth-child(3) {
+            width: 60px;
+            height: 60px;
+            background: white;
+            left: 70%;
+            top: 10%;
+            animation-delay: 10s;
+            clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(180deg); }
+        }
+
+        /* App Container */
+        .app-container {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            max-width: 480px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 50px rgba(0,0,0,0.2);
+        }
+
+        /* Screen Management */
+        .screen {
+            display: none;
+            flex: 1;
+            flex-direction: column;
+            padding: 20px;
+            overflow-y: auto;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .screen.active {
+            display: flex;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+        }
+
+        .header h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .header-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 50%;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            backdrop-filter: blur(10px);
+            border: 2px solid rgba(255,255,255,0.3);
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border: 1px solid var(--border);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .card:active {
+            transform: scale(0.98);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .card-value {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        /* Buttons */
+        .btn {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+            color: white;
+            border: none;
+            padding: 16px 24px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 10px;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(26, 35, 126, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: rgba(255,255,255,0.3);
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .btn:active::after {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 8px rgba(26, 35, 126, 0.3);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            box-shadow: none;
+        }
+
+        .btn-secondary:active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success) 0%, #45a049 100%);
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger) 0%, #d32f2f 100%);
+            box-shadow: 0 4px 15px rgba(244, 67, 54, 0.3);
+        }
+
+        .btn-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        /* Form Elements */
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: var(--text);
+            font-size: 0.9rem;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(26, 35, 126, 0.1);
+        }
+
+        .input-error {
+            border-color: var(--danger) !important;
+        }
+
+        .error-text {
+            color: var(--danger);
+            font-size: 0.85rem;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .error-text.show {
+            display: block;
+            animation: shake 0.5s;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* PIN Input */
+        .pin-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin: 30px 0;
+        }
+
+        .pin-dot {
+            width: 20px;
+            height: 20px;
+            border: 3px solid var(--border);
+            border-radius: 50%;
+            transition: all 0.3s;
+            background: white;
+        }
+
+        .pin-dot.filled {
+            background: var(--primary);
+            border-color: var(--primary);
+            transform: scale(1.2);
+            box-shadow: 0 0 10px rgba(26, 35, 126, 0.5);
+        }
+
+        .pin-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+            max-width: 300px;
+            margin: 0 auto;
+        }
+
+        .pin-key {
+            aspect-ratio: 1;
+            border: none;
+            background: white;
+            border-radius: 50%;
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--text);
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .pin-key:active {
+            background: var(--primary);
+            color: white;
+            transform: scale(0.95);
+        }
+
+        .pin-key.delete {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Dashboard Grid */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .dashboard-card {
+            background: white;
+            border-radius: 16px;
+            padding: 25px 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dashboard-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            transform: scaleX(0);
+            transition: transform 0.3s;
+        }
+
+        .dashboard-card:hover::before,
+        .dashboard-card:active::before {
+            transform: scaleX(1);
+        }
+
+        .dashboard-card:active {
+            transform: translateY(-5px);
+            border-color: var(--primary);
+            box-shadow: 0 8px 25px rgba(26, 35, 126, 0.2);
+        }
+
+        .dashboard-icon {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--accent) 100%);
+            border-radius: 16px;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: white;
+            box-shadow: 0 4px 15px rgba(26, 35, 126, 0.3);
+        }
+
+        .dashboard-card h3 {
+            font-size: 1rem;
+            color: var(--text);
+            margin-bottom: 5px;
+        }
+
+        .dashboard-card p {
+            font-size: 0.8rem;
+            color: var(--text-light);
+        }
+
+        /* Capture Section */
+        .capture-container {
+            background: var(--bg);
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 2px dashed var(--border);
+            transition: all 0.3s;
+        }
+
+        .capture-container.active {
+            border-color: var(--success);
+            background: rgba(76, 175, 80, 0.05);
+        }
+
+        .capture-preview {
+            width: 100%;
+            max-width: 300px;
+            height: 200px;
+            background: white;
+            border-radius: 12px;
+            margin: 0 auto 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .capture-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .capture-placeholder {
+            color: var(--text-light);
+            font-size: 3rem;
+        }
+
+        .capture-btn {
+            background: white;
+            border: 2px solid var(--primary);
+            color: var(--primary);
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .capture-btn:active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .capture-btn input {
+            display: none;
+        }
+
+        /* Signature Pad */
+        .signature-pad {
+            background: white;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            width: 100%;
+            height: 200px;
+            touch-action: none;
+            cursor: crosshair;
+        }
+
+        /* Progress Steps */
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .progress-steps::before {
+            content: '';
+            position: absolute;
+            top: 15px;
+            left: 20px;
+            right: 20px;
+            height: 2px;
+            background: var(--border);
+            z-index: 0;
+        }
+
+        .step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .step-number {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: white;
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s;
+        }
+
+        .step.active .step-number {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: white;
+            box-shadow: 0 0 0 4px rgba(26, 35, 126, 0.2);
+        }
+
+        .step.completed .step-number {
+            background: var(--success);
+            border-color: var(--success);
+            color: white;
+        }
+
+        .step-label {
+            font-size: 0.75rem;
+            color: var(--text-light);
+            margin-top: 8px;
+            font-weight: 500;
+        }
+
+        .step.active .step-label {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        /* History List */
+        .history-item {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border-left: 4px solid var(--primary);
+            transition: all 0.3s;
+        }
+
+        .history-item:active {
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .history-info h4 {
+            font-size: 1rem;
+            margin-bottom: 4px;
+        }
+
+        .history-info p {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+
+        .history-status {
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            background: rgba(76, 175, 80, 0.1);
+            color: var(--success);
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal.active {
+            display: flex;
+            animation: fadeIn 0.3s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            animation: slideUp 0.3s;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .modal-icon {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--success) 0%, #45a049 100%);
+            border-radius: 50%;
+            margin: 0 auto 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: white;
+            box-shadow: 0 10px 30px rgba(76, 175, 80, 0.3);
+        }
+
+        .modal-icon.error {
+            background: linear-gradient(135deg, var(--danger) 0%, #d32f2f 100%);
+            box-shadow: 0 10px 30px rgba(244, 67, 54, 0.3);
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--text);
+            color: white;
+            padding: 12px 24px;
+            border-radius: 25px;
+            font-size: 0.9rem;
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 2000;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--border);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Utility Classes */
+        .text-center { text-align: center; }
+        .mb-20 { margin-bottom: 20px; }
+        .mt-20 { margin-top: 20px; }
+        .hidden { display: none !important; }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .app-container {
+                max-width: 100%;
+            }
+        }
+
+        /* Agent Info Display */
+        .agent-info {
+            background: linear-gradient(135deg, rgba(255,255,255,0.2) 0%, rgba(255,255,255,0.1) 100%);
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .agent-info h3 {
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+        }
+
+        .agent-info p {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-box {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: block;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="bg-animation">
+        <div class="floating-shapes">
+            <div class="shape"></div>
+            <div class="shape"></div>
+            <div class="shape"></div>
+        </div>
+    </div>
+
+    <div class="app-container">
+        <!-- Screen 1: Authentication -->
+        <div id="auth-screen" class="screen active">
+            <div class="header">
+                <div class="header-icon">🏦</div>
+                <h1>Banking Agent</h1>
+                <p style="opacity: 0.9; margin-top: 5px;">Secure Mobile Enrollment</p>
+            </div>
+            
+            <div style="padding: 30px 20px;">
+                <div class="card" style="margin-bottom: 20px;">
+                    <div class="form-group">
+                        <label>Agent ID</label>
+                        <input type="text" id="agent-id" placeholder="Enter Agent ID" maxlength="10">
+                        <div class="error-text" id="agent-id-error">Please enter valid Agent ID</div>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label>Agent Name</label>
+                        <input type="text" id="agent-name" placeholder="Enter your name">
+                        <div class="error-text" id="agent-name-error">Please enter your name</div>
+                    </div>
+                </div>
+
+                <div class="text-center mb-20">
+                    <p style="color: var(--text-light); margin-bottom: 15px; font-size: 0.9rem;">Enter your 4-digit PIN</p>
+                    <div class="pin-container" id="pin-display">
+                        <div class="pin-dot"></div>
+                        <div class="pin-dot"></div>
+                        <div class="pin-dot"></div>
+                        <div class="pin-dot"></div>
+                    </div>
+                </div>
+
+                <div class="pin-pad">
+                    <button class="pin-key" onclick="enterPin(1)">1</button>
+                    <button class="pin-key" onclick="enterPin(2)">2</button>
+                    <button class="pin-key" onclick="enterPin(3)">3</button>
+                    <button class="pin-key" onclick="enterPin(4)">4</button>
+                    <button class="pin-key" onclick="enterPin(5)">5</button>
+                    <button class="pin-key" onclick="enterPin(6)">6</button>
+                    <button class="pin-key" onclick="enterPin(7)">7</button>
+                    <button class="pin-key" onclick="enterPin(8)">8</button>
+                    <button class="pin-key" onclick="enterPin(9)">9</button>
+                    <button class="pin-key" style="visibility: hidden;"></button>
+                    <button class="pin-key" onclick="enterPin(0)">0</button>
+                    <button class="pin-key delete" onclick="deletePin()">⌫</button>
+                </div>
+
+                <button class="btn mt-20" onclick="login()">Login</button>
+                
+                <div class="text-center" style="margin-top: 20px;">
+                    <label style="display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; font-size: 0.9rem;">
+                        <input type="checkbox" id="remember-me" checked style="width: auto;">
+                        <span>Remember this device</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 2: Dashboard -->
+        <div id="dashboard-screen" class="screen">
+            <div class="header" style="text-align: left; display: flex; align-items: center; gap: 15px;">
+                <div style="flex: 1;">
+                    <div class="agent-info">
+                        <h3 id="display-agent-name">Agent Name</h3>
+                        <p>ID: <span id="display-agent-id">AGT001</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div style="padding: 20px;">
+                <div class="stats-grid">
+                    <div class="stat-box">
+                        <span class="stat-value" id="today-count">0</span>
+                        <span class="stat-label">Today</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-value" id="total-count">0</span>
+                        <span class="stat-label">Total</span>
+                    </div>
+                </div>
+
+                <div class="dashboard-grid">
+                    <div class="dashboard-card" onclick="startEnrollment()">
+                        <div class="dashboard-icon">➕</div>
+                        <h3>New Enrollment</h3>
+                        <p>Register new customer</p>
+                    </div>
+                    
+                    <div class="dashboard-card" onclick="viewHistory()">
+                        <div class="dashboard-icon" style="background: linear-gradient(135deg, var(--accent) 0%, #0097a7 100%);">📋</div>
+                        <h3>View History</h3>
+                        <p>Past enrollments</p>
+                    </div>
+                    
+                    <div class="dashboard-card" onclick="syncData()" style="grid-column: span 2;">
+                        <div class="dashboard-icon" style="background: linear-gradient(135deg, var(--success) 0%, #45a049 100%);">☁️</div>
+                        <h3>Sync Data</h3>
+                        <p>Upload pending enrollments</p>
+                    </div>
+                </div>
+
+                <button class="btn btn-danger btn-icon" onclick="logout()" style="margin-top: 30px;">
+                    <span>🚪</span>
+                    <span>Logout</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Screen 3: Enrollment Form -->
+        <div id="enrollment-screen" class="screen">
+            <div class="header" style="padding: 15px 20px;">
+                <button onclick="backToDashboard()" style="background: none; border: none; color: white; font-size: 1.5rem; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); cursor: pointer;">←</button>
+                <h1 style="font-size: 1.2rem;">New Enrollment</h1>
+            </div>
+
+            <div style="padding: 20px;">
+                <div class="progress-steps">
+                    <div class="step active" id="step-1">
+                        <div class="step-number">1</div>
+                        <div class="step-label">Details</div>
+                    </div>
+                    <div class="step" id="step-2">
+                        <div class="step-number">2</div>
+                        <div class="step-label">Documents</div>
+                    </div>
+                    <div class="step" id="step-3">
+                        <div class="step-number">3</div>
+                        <div class="step-label">Package</div>
+                    </div>
+                </div>
+
+                <div id="enrollment-form-container">
+                    <div class="card">
+                        <h3 style="margin-bottom: 20px; color: var(--primary);">Customer Information</h3>
+                        
+                        <div class="form-group">
+                            <label>Full Name *</label>
+                            <input type="text" id="cust-name" placeholder="Enter full name">
+                            <div class="error-text" id="cust-name-error">Required field</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>ID/Passport Number *</label>
+                            <input type="text" id="cust-id" placeholder="Enter ID number">
+                            <div class="error-text" id="cust-id-error">Required field</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Date of Birth</label>
+                            <input type="date" id="cust-dob">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Phone Number *</label>
+                            <input type="tel" id="cust-phone" placeholder="Enter phone number">
+                            <div class="error-text" id="cust-phone-error">Valid phone required</div>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Email Address</label>
+                            <input type="email" id="cust-email" placeholder="Enter email">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Address</label>
+                            <input type="text" id="cust-address" placeholder="Enter residential address">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Account Type</label>
+                            <select id="cust-account-type">
+                                <option value="savings">Savings Account</option>
+                                <option value="current">Current Account</option>
+                                <option value="fixed">Fixed Deposit</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <button class="btn" onclick="validateAndProceed()">Continue to Documents →</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 4: Capture Data -->
+        <div id="capture-screen" class="screen">
+            <div class="header" style="padding: 15px 20px;">
+                <button onclick="backToEnrollment()" style="background: none; border: none; color: white; font-size: 1.5rem; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); cursor: pointer;">←</button>
+                <h1 style="font-size: 1.2rem;">Capture Documents</h1>
+            </div>
+
+            <div style="padding: 20px;">
+                <div class="progress-steps">
+                    <div class="step completed" id="cap-step-1">
+                        <div class="step-number">✓</div>
+                        <div class="step-label">Details</div>
+                    </div>
+                    <div class="step active" id="cap-step-2">
+                        <div class="step-number">2</div>
+                        <div class="step-label">Documents</div>
+                    </div>
+                    <div class="step" id="cap-step-3">
+                        <div class="step-number">3</div>
+                        <div class="step-label">Package</div>
+                    </div>
+                </div>
+
+                <!-- Passport Photo -->
+                <div class="capture-container" id="passport-container">
+                    <h3 style="margin-bottom: 15px; color: var(--primary);">Passport Photo</h3>
+                    <div class="capture-preview" id="passport-preview">
+                        <div class="capture-placeholder">👤</div>
+                    </div>
+                    <label class="capture-btn">
+                        <input type="file" accept="image/*" capture="user" onchange="handleFileSelect(this, 'passport')">
+                        <span>📷 Take Photo</span>
+                    </label>
+                </div>
+
+                <!-- ID Photo -->
+                <div class="capture-container" id="id-container">
+                    <h3 style="margin-bottom: 15px; color: var(--primary);">ID Document</h3>
+                    <div class="capture-preview" id="id-preview">
+                        <div class="capture-placeholder">🪪</div>
+                    </div>
+                    <label class="capture-btn">
+                        <input type="file" accept="image/*" capture="environment" onchange="handleFileSelect(this, 'id')">
+                        <span>📷 Scan ID</span>
+                    </label>
+                </div>
+
+                <!-- Signature -->
+                <div class="card">
+                    <h3 style="margin-bottom: 15px; color: var(--primary);">Digital Signature</h3>
+                    <canvas id="signature-pad" class="signature-pad"></canvas>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <button class="btn btn-secondary" onclick="clearSignature()" style="flex: 1;">Clear</button>
+                        <button class="btn btn-secondary" onclick="saveSignature()" style="flex: 1;">Save</button>
+                    </div>
+                    <div id="signature-saved" style="display: none; margin-top: 10px; color: var(--success); text-align: center; font-weight: 600;">
+                        ✓ Signature captured
+                    </div>
+                </div>
+
+                <button class="btn" onclick="proceedToPackage()" id="proceed-package-btn" disabled style="opacity: 0.5;">Generate Package →</button>
+            </div>
+        </div>
+
+        <!-- Screen 5: Generate Package -->
+        <div id="package-screen" class="screen">
+            <div class="header" style="padding: 15px 20px;">
+                <button onclick="backToCapture()" style="background: none; border: none; color: white; font-size: 1.5rem; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); cursor: pointer;">←</button>
+                <h1 style="font-size: 1.2rem;">Generate Package</h1>
+            </div>
+
+            <div style="padding: 20px;">
+                <div class="progress-steps">
+                    <div class="step completed">
+                        <div class="step-number">✓</div>
+                        <div class="step-label">Details</div>
+                    </div>
+                    <div class="step completed">
+                        <div class="step-number">✓</div>
+                        <div class="step-label">Documents</div>
+                    </div>
+                    <div class="step active">
+                        <div class="step-number">3</div>
+                        <div class="step-label">Package</div>
+                    </div>
+                </div>
+
+                <div class="card" style="text-align: center; padding: 30px;">
+                    <div style="width: 100px; height: 100px; background: linear-gradient(135deg, var(--success) 0%, #45a049 100%); border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center; font-size: 50px; color: white; box-shadow: 0 10px 30px rgba(76, 175, 80, 0.3);">
+                        📦
+                    </div>
+                    <h3 style="margin-bottom: 10px; color: var(--primary);">Ready to Generate</h3>
+                    <p style="color: var(--text-light); margin-bottom: 20px;">All data will be packaged into JSON, PDF, and ZIP formats</p>
+                    
+                    <div style="text-align: left; background: var(--bg); padding: 15px; border-radius: 10px; margin-bottom: 20px; font-family: monospace; font-size: 0.85rem;">
+                        <div style="margin-bottom: 8px;"><strong>Customer:</strong> <span id="pkg-name"></span></div>
+                        <div style="margin-bottom: 8px;"><strong>ID:</strong> <span id="pkg-id"></span></div>
+                        <div style="margin-bottom: 8px;"><strong>Account:</strong> <span id="pkg-account"></span></div>
+                        <div><strong>Date:</strong> <span id="pkg-date"></span></div>
+                    </div>
+
+                    <button class="btn btn-success btn-icon" onclick="generatePackage()">
+                        <span>⚡</span>
+                        <span>Generate Package</span>
+                    </button>
+                </div>
+
+                <div id="package-result" style="display: none;">
+                    <div class="card" style="background: linear-gradient(135deg, rgba(76, 175, 80, 0.1) 0%, rgba(76, 175, 80, 0.05) 100%); border-color: var(--success);">
+                        <h3 style="color: var(--success); margin-bottom: 15px;">✓ Package Generated</h3>
+                        
+                        <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: white; border-radius: 8px;">
+                                <span style="font-size: 24px;">📄</span>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: 600;">data.json</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-light);">Structured customer data</div>
+                                </div>
+                                <span style="color: var(--success); font-weight: 600;">✓</span>
+                            </div>
+                            
+                            <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: white; border-radius: 8px;">
+                                <span style="font-size: 24px;">📑</span>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: 600;">enrollment.pdf</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-light);">Printable document</div>
+                                </div>
+                                <span style="color: var(--success); font-weight: 600;">✓</span>
+                            </div>
+                            
+                            <div style="display: flex; align-items: center; gap: 10px; padding: 10px; background: white; border-radius: 8px;">
+                                <span style="font-size: 24px;">🗜️</span>
+                                <div style="flex: 1;">
+                                    <div style="font-weight: 600;">package.zip</div>
+                                    <div style="font-size: 0.8rem; color: var(--text-light);">Complete archive</div>
+                                </div>
+                                <span style="color: var(--success); font-weight: 600;">✓</span>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 20px; padding: 15px; background: rgba(0,0,0,0.05); border-radius: 8px; font-size: 0.85rem; color: var(--text-light);">
+                            <strong>Storage Location:</strong><br>
+                            /offline_storage/enrollments/<span id="pkg-folder"></span>/
+                        </div>
+                    </div>
+
+                    <button class="btn" onclick="finishEnrollment()" style="margin-top: 20px;">Complete & Return to Dashboard</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Screen 6: History -->
+        <div id="history-screen" class="screen">
+            <div class="header" style="padding: 15px 20px;">
+                <button onclick="backToDashboard()" style="background: none; border: none; color: white; font-size: 1.5rem; position: absolute; left: 20px; top: 50%; transform: translateY(-50%); cursor: pointer;">←</button>
+                <h1 style="font-size: 1.2rem;">Enrollment History</h1>
+            </div>
+
+            <div style="padding: 20px;">
+                <div class="card" style="margin-bottom: 20px;">
+                    <div style="display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px;">
+                        <button class="btn btn-secondary" style="flex: none; padding: 8px 16px; font-size: 0.9rem;" onclick="filterHistory('all')">All</button>
+                        <button class="btn btn-secondary" style="flex: none; padding: 8px 16px; font-size: 0.9rem;" onclick="filterHistory('today')">Today</button>
+                        <button class="btn btn-secondary" style="flex: none; padding: 8px 16px; font-size: 0.9rem;" onclick="filterHistory('pending')">Pending</button>
+                    </div>
+                </div>
+
+                <div id="history-list">
+                    <!-- History items will be inserted here -->
+                </div>
+
+                <div id="empty-history" style="text-align: center; padding: 40px; color: var(--text-light); display: none;">
+                    <div style="font-size: 48px; margin-bottom: 10px;">📭</div>
+                    <p>No enrollments found</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-icon">✓</div>
+            <h3 style="margin-bottom: 10px; color: var(--primary);">Success!</h3>
+            <p id="modal-message" style="color: var(--text-light); margin-bottom: 20px;">Operation completed successfully</p>
+            <button class="btn" onclick="closeModal()" style="max-width: 200px;">OK</button>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script>
+        // State Management
+        let currentUser = null;
+        let pin = '';
+        let currentEnrollment = {
+            customerData: null,
+            documents: {
+                passport: null,
+                id: null,
+                signature: null
+            }
+        };
+        let enrollments = JSON.parse(localStorage.getItem('enrollments') || '[]');
+        let isDrawing = false;
+        let signatureCanvas = null;
+        let ctx = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            checkSavedSession();
+            initSignaturePad();
+        });
+
+        // Check for saved session
+        function checkSavedSession() {
+            const savedSession = localStorage.getItem('agentSession');
+            if (savedSession) {
+                const session = JSON.parse(savedSession);
+                document.getElementById('agent-id').value = session.id;
+                document.getElementById('agent-name').value = session.name;
+                document.getElementById('remember-me').checked = true;
+                showToast('Session restored. Enter PIN to continue.');
+            }
+        }
+
+        // PIN Entry
+        function enterPin(num) {
+            if (pin.length < 4) {
+                pin += num;
+                updatePinDisplay();
+            }
+        }
+
+        function deletePin() {
+            pin = pin.slice(0, -1);
+            updatePinDisplay();
+        }
+
+        function updatePinDisplay() {
+            const dots = document.querySelectorAll('.pin-dot');
+            dots.forEach((dot, index) => {
+                if (index < pin.length) {
+                    dot.classList.add('filled');
+                } else {
+                    dot.classList.remove('filled');
+                }
+            });
+        }
+
+        // Login
+        function login() {
+            const agentId = document.getElementById('agent-id').value.trim();
+            const agentName = document.getElementById('agent-name').value.trim();
+            const rememberMe = document.getElementById('remember-me').checked;
+
+            // Validation
+            let hasError = false;
+            
+            if (!agentId) {
+                document.getElementById('agent-id').classList.add('input-error');
+                document.getElementById('agent-id-error').classList.add('show');
+                hasError = true;
+            } else {
+                document.getElementById('agent-id').classList.remove('input-error');
+                document.getElementById('agent-id-error').classList.remove('show');
+            }
+
+            if (!agentName) {
+                document.getElementById('agent-name').classList.add('input-error');
+                document.getElementById('agent-name-error').classList.add('show');
+                hasError = true;
+            } else {
+                document.getElementById('agent-name').classList.remove('input-error');
+                document.getElementById('agent-name-error').classList.remove('show');
+            }
+
+            if (pin.length !== 4) {
+                showToast('Please enter 4-digit PIN');
+                hasError = true;
+            }
+
+            if (hasError) return;
+
+            // Simulate authentication
+            currentUser = {
+                id: agentId,
+                name: agentName,
+                loginTime: new Date().toISOString()
+            };
+
+            // Save session if requested
+            if (rememberMe) {
+                localStorage.setItem('agentSession', JSON.stringify({
+                    id: agentId,
+                    name: agentName
+                }));
+            }
+
+            // Update dashboard
+            document.getElementById('display-agent-name').textContent = agentName;
+            document.getElementById('display-agent-id').textContent = agentId;
+            updateStats();
+
+            showScreen('dashboard-screen');
+            showToast(`Welcome, ${agentName}!`);
+        }
+
+        // Logout
+        function logout() {
+            currentUser = null;
+            pin = '';
+            updatePinDisplay();
+            
+            // Clear inputs
+            document.getElementById('agent-id').value = '';
+            document.getElementById('agent-name').value = '';
+            
+            showScreen('auth-screen');
+            showToast('Logged out successfully');
+        }
+
+        // Screen Navigation
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function backToDashboard() {
+            showScreen('dashboard-screen');
+        }
+
+        function startEnrollment() {
+            // Reset enrollment data
+            currentEnrollment = {
+                customerData: null,
+                documents: {
+                    passport: null,
+                    id: null,
+                    signature: null
+                }
+            };
+            
+            // Reset form
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-id').value = '';
+            document.getElementById('cust-dob').value = '';
+            document.getElementById('cust-phone').value = '';
+            document.getElementById('cust-email').value = '';
+            document.getElementById('cust-address').value = '';
+            document.getElementById('cust-account-type').value = 'savings';
+            
+            // Reset validation errors
+            document.querySelectorAll('.input-error').forEach(el => el.classList.remove('input-error'));
+            document.querySelectorAll('.error-text').forEach(el => el.classList.remove('show'));
+            
+            // Reset steps
+            document.querySelectorAll('.step').forEach(step => {
+                step.classList.remove('active', 'completed');
+            });
+            document.getElementById('step-1').classList.add('active');
+            
+            showScreen('enrollment-screen');
+        }
+
+        function backToEnrollment() {
+            showScreen('enrollment-screen');
+        }
+
+        // Form Validation
+        function validateAndProceed() {
+            const name = document.getElementById('cust-name').value.trim();
+            const id = document.getElementById('cust-id').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+
+            let hasError = false;
+
+            if (!name) {
+                document.getElementById('cust-name').classList.add('input-error');
+                document.getElementById('cust-name-error').classList.add('show');
+                hasError = true;
+            } else {
+                document.getElementById('cust-name').classList.remove('input-error');
+                document.getElementById('cust-name-error').classList.remove('show');
+            }
+
+            if (!id) {
+                document.getElementById('cust-id').classList.add('input-error');
+                document.getElementById('cust-id-error').classList.add('show');
+                hasError = true;
+            } else {
+                document.getElementById('cust-id').classList.remove('input-error');
+                document.getElementById('cust-id-error').classList.remove('show');
+            }
+
+            if (!phone || phone.length < 10) {
+                document.getElementById('cust-phone').classList.add('input-error');
+                document.getElementById('cust-phone-error').classList.add('show');
+                hasError = true;
+            } else {
+                document.getElementById('cust-phone').classList.remove('input-error');
+                document.getElementById('cust-phone-error').classList.remove('show');
+            }
+
+            if (hasError) {
+                showToast('Please fill in all required fields');
+                return;
+            }
+
+            // Save customer data
+            currentEnrollment.customerData = {
+                name: name,
+                idNumber: id,
+                dob: document.getElementById('cust-dob').value,
+                phone: phone,
+                email: document.getElementById('cust-email').value,
+                address: document.getElementById('cust-address').value,
+                accountType: document.getElementById('cust-account-type').value,
+                enrollmentDate: new Date().toISOString(),
+                agentId: currentUser.id,
+                agentName: currentUser.name
+            };
+
+            // Update steps
+            document.getElementById('step-1').classList.remove('active');
+            document.getElementById('step-1').classList.add('completed');
+            document.getElementById('step-2').classList.add('active');
+
+            showScreen('capture-screen');
+            initSignaturePad();
+        }
+
+        // File Capture
+        function handleFileSelect(input, type) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const reader = new FileReader();
+                
+                reader.onload = function(e) {
+                    const img = document.createElement('img');
+                    img.src = e.target.result;
+                    
+                    const preview = document.getElementById(type + '-preview');
+                    preview.innerHTML = '';
+                    preview.appendChild(img);
+                    
+                    document.getElementById(type + '-container').classList.add('active');
+                    
+                    // Store in current enrollment
+                    currentEnrollment.documents[type] = e.target.result;
+                    
+                    checkDocumentsComplete();
+                    showToast(`${type === 'passport' ? 'Passport' : 'ID'} photo captured`);
+                };
+                
+                reader.readAsDataURL(file);
+            }
+        }
+
+        // Signature Pad
+        function initSignaturePad() {
+            const canvas = document.getElementById('signature-pad');
+            if (!canvas) return;
+            
+            signatureCanvas = canvas;
+            ctx = canvas.getContext('2d');
+            
+            // Set canvas size
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            
+            // Style
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            
+            // Events
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            
+            canvas.addEventListener('touchstart', handleTouch);
+            canvas.addEventListener('touchmove', handleTouch);
+            canvas.addEventListener('touchend', stopDrawing);
+        }
+
+        function handleTouch(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent(e.type === 'touchstart' ? 'mousedown' : 'mousemove', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            e.target.dispatchEvent(mouseEvent);
+        }
+
+        function startDrawing(e) {
+            isDrawing = true;
+            const rect = signatureCanvas.getBoundingClientRect();
+            ctx.beginPath();
+            ctx.moveTo(e.clientX - rect.left, e.clientY - rect.top);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            const rect = signatureCanvas.getBoundingClientRect();
+            ctx.lineTo(e.clientX - rect.left, e.clientY - rect.top);
+            ctx.stroke();
+        }
+
+        function stopDrawing() {
+            isDrawing = false;
+        }
+
+        function clearSignature() {
+            if (!ctx) return;
+            ctx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+            document.getElementById('signature-saved').style.display = 'none';
+            currentEnrollment.documents.signature = null;
+            checkDocumentsComplete();
+        }
+
+        function saveSignature() {
+            if (!signatureCanvas) return;
+            const dataURL = signatureCanvas.toDataURL();
+            currentEnrollment.documents.signature = dataURL;
+            document.getElementById('signature-saved').style.display = 'block';
+            showToast('Signature saved');
+            checkDocumentsComplete();
+        }
+
+        function checkDocumentsComplete() {
+            const hasPassport = !!currentEnrollment.documents.passport;
+            const hasId = !!currentEnrollment.documents.id;
+            const hasSignature = !!currentEnrollment.documents.signature;
+            
+            const btn = document.getElementById('proceed-package-btn');
+            if (hasPassport && hasId && hasSignature) {
+                btn.disabled = false;
+                btn.style.opacity = '1';
+            } else {
+                btn.disabled = true;
+                btn.style.opacity = '0.5';
+            }
+        }
+
+        function backToCapture() {
+            showScreen('capture-screen');
+        }
+
+        function proceedToPackage() {
+            // Update capture steps
+            document.getElementById('cap-step-2').classList.remove('active');
+            document.getElementById('cap-step-2').classList.add('completed');
+            document.getElementById('cap-step-3').classList.add('active');
+
+            // Update package info
+            document.getElementById('pkg-name').textContent = currentEnrollment.customerData.name;
+            document.getElementById('pkg-id').textContent = currentEnrollment.customerData.idNumber;
+            document.getElementById('pkg-account').textContent = currentEnrollment.customerData.accountType;
+            document.getElementById('pkg-date').textContent = new Date().toLocaleDateString();
+
+            showScreen('package-screen');
+        }
+
+        // Generate Package
+        function generatePackage() {
+            const btn = event.target;
+            btn.innerHTML = '<div class="spinner" style="width: 20px; height: 20px; margin: 0; border-width: 2px; display: inline-block; vertical-align: middle;"></div> Generating...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                // Generate folder name
+                const folderName = `ENR_${Date.now()}`;
+                document.getElementById('pkg-folder').textContent = folderName;
+
+                // Create enrollment record
+                const enrollment = {
+                    ...currentEnrollment,
+                    id: folderName,
+                    status: 'pending',
+                    createdAt: new Date().toISOString()
+                };
+
+                // Save to local storage
+                enrollments.unshift(enrollment);
+                localStorage.setItem('enrollments', JSON.stringify(enrollments));
+
+                // Show result
+                document.getElementById('package-result').style.display = 'block';
+                btn.style.display = 'none';
+
+                showToast('Package generated and saved offline');
+                updateStats();
+            }, 1500);
+        }
+
+        function finishEnrollment() {
+            showScreen('dashboard-screen');
+            showToast('Enrollment completed successfully');
+        }
+
+        // History
+        function viewHistory() {
+            renderHistoryList();
+            showScreen('history-screen');
+        }
+
+        function renderHistoryList(filter = 'all') {
+            const list = document.getElementById('history-list');
+            const empty = document.getElementById('empty-history');
+            
+            list.innerHTML = '';
+            
+            let filtered = enrollments;
+            const today = new Date().toDateString();
+            
+            if (filter === 'today') {
+                filtered = enrollments.filter(e => new Date(e.createdAt).toDateString() === today);
+            } else if (filter === 'pending') {
+                filtered = enrollments.filter(e => e.status === 'pending');
+            }
+
+            if (filtered.length === 0) {
+                empty.style.display = 'block';
+                return;
+            }
+            
+            empty.style.display = 'none';
+
+            filtered.forEach(enrollment => {
+                const item = document.createElement('div');
+                item.className = 'history-item';
+                
+                const date = new Date(enrollment.createdAt);
+                const dateStr = date.toLocaleDateString();
+                const timeStr = date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+                
+                item.innerHTML = `
+                    <div class="history-info">
+                        <h4>${enrollment.customerData.name}</h4>
+                        <p>${enrollment.customerData.idNumber} • ${dateStr} ${timeStr}</p>
+                    </div>
+                    <div class="history-status">${enrollment.status}</div>
+                `;
+                
+                item.onclick = () => viewEnrollmentDetails(enrollment);
+                list.appendChild(item);
+            });
+        }
+
+        function filterHistory(type) {
+            renderHistoryList(type);
+        }
+
+        function viewEnrollmentDetails(enrollment) {
+            showModal('Enrollment Details', `
+                Customer: ${enrollment.customerData.name}
+                ID: ${enrollment.customerData.idNumber}
+                Phone: ${enrollment.customerData.phone}
+                Account: ${enrollment.customerData.accountType}
+                Status: ${enrollment.status}
+            `);
+        }
+
+        // Sync Data
+        function syncData() {
+            const pending = enrollments.filter(e => e.status === 'pending').length;
+            
+            if (pending === 0) {
+                showToast('No pending enrollments to sync');
+                return;
+            }
+
+            showModal('Sync Started', `Uploading ${pending} enrollment(s) to server...`);
+            
+            // Simulate sync
+            setTimeout(() => {
+                enrollments = enrollments.map(e => {
+                    if (e.status === 'pending') {
+                        return {...e, status: 'synced'};
+                    }
+                    return e;
+                });
+                localStorage.setItem('enrollments', JSON.stringify(enrollments));
+                updateStats();
+                showModal('Sync Complete', 'All data uploaded successfully!');
+            }, 2000);
+        }
+
+        // Stats
+        function updateStats() {
+            const today = new Date().toDateString();
+            const todayCount = enrollments.filter(e => new Date(e.createdAt).toDateString() === today).length;
+            
+            document.getElementById('today-count').textContent = todayCount;
+            document.getElementById('total-count').textContent = enrollments.length;
+        }
+
+        // UI Utilities
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.classList.add('show');
+            
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3000);
+        }
+
+        function showModal(title, message) {
+            document.getElementById('modal-message').textContent = message;
+            document.querySelector('.modal-content h3').textContent = title;
+            document.getElementById('success-modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('success-modal').classList.remove('active');
+        }
+
+        // Close modal on outside click
+        document.getElementById('success-modal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) {
+                closeModal();
+            }
+        });
+
+        // Input validation removal on type
+        document.querySelectorAll('input').forEach(input => {
+            input.addEventListener('input', function() {
+                this.classList.remove('input-error');
+                const errorEl = document.getElementById(this.id + '-error');
+                if (errorEl) errorEl.classList.remove('show');
+            });
+        });
+    </script>
+</body>
+</html>
